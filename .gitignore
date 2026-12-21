@@ -8,6 +8,8 @@ __pycache__/
 
 data/raw/
 PROJECT_STATE.md
+tableau/
+exports/
 
 # SQL Database Projects build artifacts
 **/bin/

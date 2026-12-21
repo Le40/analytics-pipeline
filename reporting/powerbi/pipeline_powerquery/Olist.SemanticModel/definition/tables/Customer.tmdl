@@ -1,0 +1,32 @@
+table Customer
+	lineageTag: bb443068-ceaf-4186-b8bf-5bb88dfd9afe
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: b8708355-7b5b-430e-8e91-bd9e1765ef53
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Customer = m
+		mode: import
+		source =
+				let
+				    Source = stg_customers,
+				    SelectedColumns = Table.SelectColumns(
+				        Source,
+				        {"customer_unique_id"}
+				    ),
+				    DistinctCustomers = Table.Distinct(SelectedColumns),
+				    Validated = fnValidatePrimaryKey(
+				        DistinctCustomers,
+				        {"customer_unique_id"}
+				    )
+				in
+				    Validated
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

@@ -1,0 +1,77 @@
+table Location
+	lineageTag: e1782d73-14e5-4bdf-a1ea-fc0e41e1b4a6
+
+	column Country = "Brazil"
+		lineageTag: c633fcda-d2ce-491a-a43a-d79bcba22ed3
+		dataCategory: Country
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column location_key
+		dataType: string
+		lineageTag: e5368105-3985-451e-9181-6f8b0fb20b0e
+		summarizeBy: none
+		sourceColumn: location_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column zip_code_prefix
+		dataType: string
+		lineageTag: 0b581515-1d41-4c00-8c02-ca16db949117
+		summarizeBy: none
+		sourceColumn: zip_code_prefix
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 5a5d7b51-fd0d-46ee-8e0e-d3c63ab19fec
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: 965df40e-1bb9-4f15-b312-3ad8b5e5306e
+		dataCategory: Uncategorized
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Location = m
+		mode: import
+		source =
+				let
+				    Source = stg_customers,
+				    RenamedColumns = fnRemoveColumnPrefix(Source, "customer_"),
+				    SelectedColumns = Table.SelectColumns(
+				        RenamedColumns,
+				        {"zip_code_prefix", "city", "state"}
+				    ),
+				    DistinctLocations = Table.Distinct(SelectedColumns),
+				    Validated = fnValidatePrimaryKey(
+				        DistinctLocations,
+				        {"zip_code_prefix", "city", "state"}
+				    ),
+				    AddedKey = Table.AddColumn(
+				        Validated,
+				        "location_key",
+				        (row) => fnLocationKey(
+				            row[zip_code_prefix],
+				            row[city],
+				            row[state]
+				        ),
+				        type text
+				    ),
+				    FinalColumns = Table.SelectColumns(
+				       AddedKey,
+				        {"location_key", "zip_code_prefix", "city", "state"}
+				    )
+				in
+				    FinalColumns
+
+	annotation PBI_ResultType = Table
+

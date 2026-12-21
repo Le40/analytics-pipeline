@@ -1,0 +1,165 @@
+table Date
+	lineageTag: 17f537f1-24e9-484b-af63-fc5eb14e4723
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		formatString: 0
+		lineageTag: ba487465-1115-418a-a8ae-abc9874e09bf
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column full_date
+		dataType: dateTime
+		isKey
+		formatString: Long Date
+		lineageTag: 17b92aa6-bcfc-4f90-9f68-94fe0d0961e6
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 622c2887-b6b7-4d1f-9991-4c8a5707fed5
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 82d4dd32-d590-4f26-8139-cead00d10305
+		summarizeBy: sum
+		sourceColumn: quarter
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: c97ffcd7-43d2-4967-8030-783a55e7665f
+		summarizeBy: sum
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: b227de13-fc8f-4bfa-b39e-119ecbd49ec6
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column day
+		dataType: int64
+		formatString: 0
+		lineageTag: aff914e2-0f0c-46ec-95cb-93fafbef46b7
+		summarizeBy: sum
+		sourceColumn: day
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 3e1a74d6-1f36-4e28-94bf-d6add5689721
+		summarizeBy: sum
+		sourceColumn: day_of_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: 422845c9-14fc-463d-9ef5-fa5117133135
+		summarizeBy: none
+		sourceColumn: day_name
+		sortByColumn: day_of_week
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = ref_source_dates,
+				    MinDate = List.Min(Source),
+				    MaxDate = List.Max(Source),
+				    DayCount = Duration.Days(MaxDate - MinDate) + 1,
+				    Dates = List.Dates(
+				        MinDate,
+				        DayCount,
+				        #duration(1, 0, 0, 0)
+				    ),
+				    DateTable = Table.FromColumns(
+				        {Dates},
+				        {"full_date"}
+				    ),
+				    Typed = Table.TransformColumnTypes(
+				        DateTable,
+				        {{"full_date", type date}}
+				    ),
+				    AddedYear = Table.AddColumn(
+				        Typed, "year",
+				        (row) => Date.Year(row[full_date]),
+				        Int64.Type
+				    ),
+				    AddedQuarter = Table.AddColumn(
+				        AddedYear, "quarter",
+				        (row) => Date.QuarterOfYear(row[full_date]),
+				        Int64.Type
+				    ),
+				    AddedMonth = Table.AddColumn(
+				        AddedQuarter, "month",
+				        (row) => Date.Month(row[full_date]),
+				        Int64.Type
+				    ),
+				    AddedMonthName = Table.AddColumn(
+				        AddedMonth, "month_name",
+				        (row) => Date.MonthName(row[full_date], "en-US"),
+				        type text
+				    ),
+				    AddedDay = Table.AddColumn(
+				        AddedMonthName, "day",
+				        (row) => Date.Day(row[full_date]),
+				        Int64.Type
+				    ),
+				    AddedDayOfWeek = Table.AddColumn(
+				        AddedDay, "day_of_week",
+				        (row) => Date.DayOfWeek(row[full_date], Day.Monday) + 1,
+				        Int64.Type
+				    ),
+				    AddedDayName = Table.AddColumn(
+				        AddedDayOfWeek, "day_name",
+				        (row) => Date.DayOfWeekName(row[full_date], "en-US"),
+				        type text
+				    ),
+				    AddedKey = Table.AddColumn(
+				        AddedDayName,
+				        "date_key",
+				        (row) => fnDateKey(row[full_date]),
+				        Int64.Type
+				    ),
+				    Reordered = Table.ReorderColumns(
+				        AddedKey,
+				        {"date_key", "full_date", "year", "quarter", "month",
+				         "month_name", "day", "day_of_week", "day_name"}
+				    ),
+				    Validated = fnValidatePrimaryKey(Reordered, {"date_key"})
+				in
+				    Validated
+
+	annotation PBI_ResultType = Table
+

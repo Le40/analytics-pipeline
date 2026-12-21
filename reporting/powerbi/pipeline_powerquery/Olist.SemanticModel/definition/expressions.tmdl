@@ -1,0 +1,371 @@
+expression fnValidatePrimaryKey =
+		(Source as table, KeyColumns as list) as table => Source
+		/*let
+		    Keys = Table.SelectColumns(Source, KeyColumns),
+		    RowCount = Table.RowCount(Keys),
+		    NonNullCount = Table.RowCount(
+		        Table.SelectRows(
+		            Keys,
+		            (row) => not List.Contains(Record.FieldValues(row), null)
+		        )
+		    ),
+		
+		    DistinctCount = Table.RowCount(Table.Distinct(Keys)),
+		
+		    ValidatedTable =
+		        if RowCount <> NonNullCount then
+		            error "Null values in primary key"
+		        else if RowCount <> DistinctCount then
+		            error "Duplicate values in primary key"
+		        else
+		            Source
+		in
+		    ValidatedTable*/
+	lineageTag: e041b07b-ca75-4dbd-902e-e3c1bf8b387e
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+	annotation PBI_NavigationStepName = Navigation
+
+expression fnRemoveColumnPrefix =
+		let
+		    Source = (Source as table, Prefix as text) as table =>
+		    Table.TransformColumnNames(
+		        Source,
+		        (columnName) =>
+		            if Text.StartsWith(columnName, Prefix)
+		                and not Text.EndsWith(columnName, "_id")
+		                and not Text.EndsWith(columnName, "_key")
+		            then Text.Range(columnName, Text.Length(Prefix))
+		            else columnName
+		    )
+		in
+		    Source
+	lineageTag: 44351672-079c-4e82-bf7f-437ab0e7debe
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression fnLoadCsv =
+		(FileName as text) as table =>
+		let
+		    Source = Table.PromoteHeaders(
+		        Csv.Document(
+		            File.Contents(DataFolder & "\" & FileName),
+		            [Delimiter = ",", Encoding = 65001]
+		        )
+		    ),
+		    Result =
+		        if DevelopmentMode then
+		            Table.FirstN(Source, SampleSize)
+		        else
+		            Source
+		in
+		    Result
+	lineageTag: 87520a3b-93ff-46fb-82a0-e9702579ae29
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression DataFolder =
+		let
+		    Source = "C:\Users\petol\source\python\analytics-pipline\data\raw" meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type text]
+		in
+		    Source
+	lineageTag: d4af6772-ca18-4d20-87ed-a2e50ad10a76
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+expression stg_customers =
+		let
+		  Source = fnLoadCsv("olist_customers_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"customer_id", type text}, {"customer_unique_id", type text}, {"customer_zip_code_prefix", type text}, {"customer_city", type text}, {"customer_state", type text}}, "en-US"),
+		  Trimmed = fnTrimTextColumns(Typed),
+		  Normalized = Table.TransformColumns(
+		    Trimmed,
+		    {
+		        {"customer_city", (value) => Text.Lower(value), type text},
+		        {"customer_state", (value) => Text.Upper(value), type text}
+		    }
+		  )
+		in
+		  Normalized
+	lineageTag: 2c03797b-2340-469f-89de-6dba04955fd8
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_order_items =
+		let
+		  Source = fnLoadCsv("olist_order_items_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"order_id", type text}, {"order_item_id", Int64.Type}, {"product_id", type text}, {"seller_id", type text}, {"shipping_limit_date", type datetime}, {"price", Currency.Type}, {"freight_value", Currency.Type}}, "en-US"),
+		  Trimmed = fnTrimTextColumns(Typed)
+		in
+		  Trimmed
+	lineageTag: 76dfe7a5-d923-4233-bd8f-225b7bfc6059
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_payments =
+		let
+		  Source = fnLoadCsv("olist_order_payments_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"order_id", type text}, {"payment_sequential", Int64.Type}, {"payment_type", type text}, {"payment_installments", Int64.Type}, {"payment_value", Currency.Type}}, "en-US"),
+		  Trimmed = fnTrimTextColumns(Typed)
+		in
+		  Trimmed
+	lineageTag: 9154ac15-56ec-4414-8cd3-428cca5149b8
+	queryGroup: Staging
+
+expression stg_orders =
+		let
+		  Source = fnLoadCsv("olist_orders_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"order_id", type text}, {"customer_id", type text}, {"order_status", type text}, {"order_purchase_timestamp", type datetime}, {"order_approved_at", type datetime}, {"order_delivered_carrier_date", type datetime}, {"order_delivered_customer_date", type datetime}, {"order_estimated_delivery_date", type datetime}}, "en-US"),
+		  TypedDate = Table.TransformColumnTypes(Typed, {{"order_estimated_delivery_date", type date}}),
+		  Trimmed = fnTrimTextColumns(TypedDate)
+		in
+		  Trimmed
+	lineageTag: a9a0f5d4-7a87-4d47-aa82-9bde7a04b2a4
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_products =
+		let
+		  Source = fnLoadCsv("olist_products_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"product_width_cm", Int64.Type}, {"product_id", type text}, {"product_category_name", type text}, {"product_name_lenght", Int64.Type}, {"product_description_lenght", Int64.Type}, {"product_photos_qty", Int64.Type}, {"product_weight_g", Int64.Type}, {"product_length_cm", Int64.Type}, {"product_height_cm", Int64.Type}}),
+		  Trimmed = fnTrimTextColumns(Typed)
+		in
+		  Trimmed
+	lineageTag: 3ec892bb-b462-4733-84c5-424611e46990
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_sellers =
+		let
+		  Source = fnLoadCsv("olist_sellers_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"seller_id", type text}, {"seller_zip_code_prefix", type text}, {"seller_city", type text}, {"seller_state", type text}}, "en-US"),
+		  Trimmed = fnTrimTextColumns(Typed)
+		in
+		  Trimmed
+	lineageTag: 79588452-3529-4aea-9df8-9d150bfd30da
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_category_translations =
+		let
+		  Source = fnLoadCsv("product_category_name_translation.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"product_category_name_english", type text}}),
+		  Trimmed = fnTrimTextColumns(Typed)
+		in
+		  Trimmed
+	lineageTag: 3c93651d-86da-41a6-aec7-8dfb0bd53a3b
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression stg_reviews =
+		let
+		  Source = fnLoadCsv("olist_order_reviews_dataset.csv"),
+		  Typed = Table.TransformColumnTypes(Source, {{"review_creation_date", type datetime}, {"review_id", type text}, {"order_id", type text}, {"review_score", Int64.Type}, {"review_comment_title", type text}, {"review_comment_message", type text}, {"review_answer_timestamp", type datetime}}),
+		  TypedDate = Table.TransformColumnTypes(Typed, {{"review_creation_date", type date}, {"review_answer_timestamp", type datetime}}),
+		  Trimmed = fnTrimTextColumns(TypedDate)
+		in
+		  Trimmed
+	lineageTag: 83e74b96-d208-4b23-934e-2549be9d9ca3
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Table
+
+expression ref_source_dates =
+		let
+		    Source = List.Combine({
+		        stg_orders[order_purchase_timestamp],
+		        stg_orders[order_approved_at],
+		        stg_orders[order_delivered_carrier_date],
+		        stg_orders[order_delivered_customer_date],
+		        stg_orders[order_estimated_delivery_date],
+		        stg_order_items[shipping_limit_date],
+		        stg_reviews[review_creation_date],
+		        stg_reviews[review_answer_timestamp]
+		    }),
+		    NonNullDates = List.RemoveNulls(Source),
+		    Dates = List.Transform(
+		        NonNullDates,
+		        (value) => Date.From(value)
+		    )
+		in
+		    Dates
+	lineageTag: 0a75b46e-359e-41ce-b528-0a717471c9bc
+	queryGroup: Staging
+
+	annotation PBI_ResultType = List
+
+expression ref_category_translations =
+		let
+		  Source = Table.Distinct(stg_category_translations),
+		  AdditionalTranslations = #table(
+		    type table [
+		        product_category_name = text,
+		        product_category_name_english = text
+		    ],
+		    {
+		        {"pc_gamer", "gaming_pc"},
+		        {"portateis_cozinha_e_preparadores_de_alimentos", "portable_kitchen_and_food_preparation"}
+		    }
+		  ),
+		  MissingTranslations = Table.NestedJoin(
+		    AdditionalTranslations,
+		    {"product_category_name"},
+		    Source,
+		    {"product_category_name"},
+		    "Matches",
+		    JoinKind.LeftAnti
+		  ),
+		  RemovedMatches = Table.RemoveColumns(
+		    MissingTranslations,
+		    {"Matches"}
+		  ),
+		  Combined = Table.Combine({Source, RemovedMatches}),
+		  Validated = fnValidatePrimaryKey(Combined, {"product_category_name"})
+		in
+		  Validated
+	lineageTag: a398ba19-81b1-4e5e-b91a-872c8ae8bd8e
+	queryGroup: Staging
+
+	annotation PBI_ResultType = Exception
+
+expression fnDateKey =
+		let
+		    Source = (Value as nullable date) as nullable number =>
+		    if Value = null then
+		        null
+		    else
+		        Date.Year(Value) * 10000
+		        + Date.Month(Value) * 100
+		        + Date.Day(Value)
+		in
+		    Source
+	lineageTag: c0512c1a-0bee-46fe-a7eb-2fa7abeaa276
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression fnTrimTextColumns =
+		let
+		    Source = (Source as table) as table =>
+		let
+		    TextColumns = Table.ColumnsOfType(Source, {type text}),
+		    Trimmed = Table.TransformColumns(
+		        Source,
+		        List.Transform(
+		            TextColumns,
+		            (columnName) => {columnName, Text.Trim, type text}
+		        )
+		    )
+		in
+		    Trimmed
+		in
+		    Source
+	lineageTag: 64e9e061-fc43-46ef-bb7b-5157a016b97c
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression fnLocationKey =
+		(ZipCode as text, City as text, State as text) as text =>
+		    Text.Combine({ZipCode, City, State}, "|")
+	lineageTag: 5ab15fae-c9d2-4583-b7f3-3c7a729f6430
+	queryGroup: Functions
+
+	annotation PBI_ResultType = Function
+
+expression DevelopmentMode = false meta [IsParameterQuery=true, Type="Logical", IsParameterQueryRequired=false]
+	lineageTag: 94652865-67c5-42da-b77e-69e3c25d41fd
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Logical
+
+	annotation PBI_NavigationStepName = Navigation
+
+expression SampleSize =
+		let
+		    Source = 10000 meta [IsParameterQuery = true, IsParameterQueryRequired = false, Type = type any]
+		in
+		    Source
+	lineageTag: 8c344f2b-f6fb-4ca7-901e-fbad8ee4d431
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Number
+
+expression ref_order_keys =
+		let
+		    Source = Table.SelectColumns(
+		        stg_orders,
+		        {"order_id", "customer_id", "order_purchase_timestamp"}
+		    ),
+		
+		    Customers = Table.SelectColumns(
+		        stg_customers,
+		        {
+		            "customer_id",
+		            "customer_unique_id",
+		            "customer_zip_code_prefix",
+		            "customer_city",
+		            "customer_state"
+		        }
+		    ),
+		
+		    JoinedCustomers = Table.NestedJoin(
+		        Source, {"customer_id"},
+		        Customers, {"customer_id"},
+		        "Customer", JoinKind.Inner
+		    ),
+		
+		    ExpandedCustomers = Table.ExpandTableColumn(
+		        JoinedCustomers,
+		        "Customer",
+		        {
+		            "customer_unique_id",
+		            "customer_zip_code_prefix",
+		            "customer_city",
+		            "customer_state"
+		        }
+		    ),
+		
+		    AddedLocationKey = Table.AddColumn(
+		        ExpandedCustomers,
+		        "location_key",
+		        (row) => fnLocationKey(
+		            row[customer_zip_code_prefix],
+		            row[customer_city],
+		            row[customer_state]
+		        ),
+		        type text
+		    ),
+		
+		    AddedPurchaseDateKey = Table.AddColumn(
+		        AddedLocationKey,
+		        "purchase_date_key",
+		        (row) => fnDateKey(Date.From(row[order_purchase_timestamp])),
+		        Int64.Type
+		    ),
+		
+		    SelectedColumns = Table.SelectColumns(
+		        AddedPurchaseDateKey,
+		        {
+		            "order_id",
+		            "customer_unique_id",
+		            "location_key",
+		            "purchase_date_key"
+		        }
+		    )
+		in
+		    SelectedColumns
+	lineageTag: 109c9ec6-b873-42a9-9019-73b3000a221b
+	queryGroup: Staging
+

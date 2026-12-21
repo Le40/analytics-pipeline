@@ -1,0 +1,11 @@
+createOrReplace
+
+	ref table Orders
+
+		measure 'Avg Carrier Delivery Days' = AVERAGE('Orders'[Carrier Delivery])
+			formatString: " 0.0 ""Days"""
+			displayFolder: KPIs
+			lineageTag: 4775503c-61f7-4bc7-b476-ba1f3d08a91f
+
+			annotation PBI_FormatHint = {"isCustom":true}
+

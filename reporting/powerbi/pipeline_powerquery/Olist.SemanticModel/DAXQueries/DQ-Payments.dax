@@ -1,0 +1,39 @@
+EVALUATE
+ROW(
+    "Duplicate order keys",
+        COUNTROWS('Orders')
+        - DISTINCTCOUNT('Orders'[order_id]),
+
+    "Orphan payment orders",
+        COUNTROWS(
+            EXCEPT(
+                DISTINCT('Payments'[order_id]),
+                DISTINCT('Orders'[order_id])
+            )
+        ) + 0,
+
+    "Orphan payment customers",
+        COUNTROWS(
+            EXCEPT(
+                DISTINCT('Payments'[customer_unique_id]),
+                DISTINCT('Customer'[customer_unique_id])
+            )
+        ) + 0,
+
+    "Orphan payment locations",
+        COUNTROWS(
+            EXCEPT(
+                DISTINCT('Payments'[location_key]),
+                DISTINCT('Location'[location_key])
+            )
+        ) + 0,
+
+    "Orphan payment dates",
+        COUNTROWS(
+            EXCEPT(
+                DISTINCT('Payments'[purchase_date_key]),
+                DISTINCT('Date'[date_key])
+            )
+        ) + 0
+)
+

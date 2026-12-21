@@ -1,0 +1,11 @@
+createOrReplace
+
+	ref table Orders
+
+		measure 'Avg Delivery Days' = AVERAGE('Orders'[Delivery Days])
+			formatString: " 0.0 ""Days"""
+			displayFolder: KPIs
+			lineageTag: 20cf643e-ca44-4646-b4aa-141f1e09d3d3
+
+			annotation PBI_FormatHint = {"isCustom":true}
+

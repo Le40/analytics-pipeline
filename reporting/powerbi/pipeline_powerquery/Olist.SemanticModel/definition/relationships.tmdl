@@ -1,0 +1,69 @@
+relationship a56e9bc5-bf6a-40a6-b2dc-f97bf36aaa2e
+	fromColumn: Orders.purchase_date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 6c47d8a6-efb4-4755-b70d-d38285a1f477
+	fromColumn: Payments.purchase_date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 89403dbf-16c9-412c-9458-f6a0a6fdcf5f
+	fromColumn: Reviews.send_date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship f0509c43-5c6c-e429-6215-ef9c4d9dc9ba
+	isActive: false
+	fromColumn: Orders.delivery_date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 23aab67a-5905-9172-67a2-a52edd7893a4
+	fromColumn: Orders.location_key
+	toColumn: Location.location_key
+
+relationship 2a6f939e-739e-7e97-f3cb-ebff81b8a864
+	fromColumn: Reviews.location_key
+	toColumn: Location.location_key
+
+relationship ea4373c3-9323-6120-a12e-1ef7d5d17c82
+	fromColumn: Payments.location_key
+	toColumn: Location.location_key
+
+relationship a04aea59-d180-1692-48f3-ae1089c65722
+	fromColumn: Payments.customer_unique_id
+	toColumn: Customer.customer_unique_id
+
+relationship abe63604-9ac6-aaa9-dae6-ea0a11cca188
+	fromColumn: Reviews.customer_unique_id
+	toColumn: Customer.customer_unique_id
+
+relationship 991cd9ea-da01-74ee-3fee-863b93d6ebf3
+	fromColumn: Orders.customer_unique_id
+	toColumn: Customer.customer_unique_id
+
+relationship 4433a014-52d2-81dd-be53-09af45764fb0
+	fromColumn: 'Order Items'.customer_unique_id
+	toColumn: Customer.customer_unique_id
+
+relationship 11f920da-8b78-c464-355b-9bf8d3577cf0
+	fromColumn: 'Order Items'.location_key
+	toColumn: Location.location_key
+
+relationship da94f3f1-42f1-bc41-9143-3f6a4c8080bc
+	fromColumn: 'Order Items'.seller_id
+	toColumn: Seller.seller_id
+
+relationship 03699ef0-7bd2-9e4b-ca6c-3f09f293d989
+	fromColumn: 'Order Items'.product_id
+	toColumn: Product.product_id
+
+relationship 6443a350-8dc5-516e-30a3-b33c178e139c
+	fromColumn: 'Order Items'.purchase_date_key
+	toColumn: Date.date_key
+

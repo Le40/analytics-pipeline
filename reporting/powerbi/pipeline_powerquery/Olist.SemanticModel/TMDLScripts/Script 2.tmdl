@@ -1,0 +1,6 @@
+createOrReplace
+
+	relationship 4433a014-52d2-81dd-be53-09af45764fb0
+		fromColumn: 'Order Items'.customer_unique_id
+		toColumn: Customer.customer_unique_id
+
